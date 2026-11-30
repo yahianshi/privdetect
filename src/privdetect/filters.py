@@ -66,10 +66,18 @@ _NON_SECRET_ENTROPY_RE = re.compile(
     re.I,
 )
 _SNAKE_IDENT_RE = re.compile(r"^(?:[A-Z]+(?:_[A-Z0-9]+)+|[a-z]+(?:_[a-z0-9]+)+)$")
+_KEBAB_IDENT_RE = re.compile(r"^[A-Za-z]+(?:-[A-Za-z]+)+$")
 _PURE_WORD_SNAKE_RE = re.compile(r"^(?:[A-Z]+(?:_[A-Z]+)+|[a-z]+(?:_[a-z]+)+)$")
 _DOTTED_CODE_REF_RE = re.compile(
     r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+$"
 )
+_SRI_CONTEXT_RE = re.compile(r"""integrity\s*=\s*["']?sha(?:256|384|512)-""", re.I)
+_CSP_NONCE_RE = re.compile(r"""\bnonce\s*[:=]\s*["']""", re.I)
+_CLOUDFLARE_TELEMETRY_RE = re.compile(r"(?:__CF\$cv\$params|data-cf-beacon)", re.I)
+_MIME_TYPE_RE = re.compile(
+    r"^(?:application|text|image|audio|video|font|multipart)/[a-z0-9.+_-]+$", re.I
+)
+_ROUTE_PATH_RE = re.compile(r"^/[A-Za-z_-]+(?:/[A-Za-z_-]+)+/?$")
 
 
 def _is_valid_jwt_structure(token: str) -> bool:
@@ -152,8 +160,10 @@ def is_false_positive(
     if _UUID_RE.match(stripped) and rule_id != "HEROKU_API_KEY":
         return True, "uuid"
 
-    # Subresource integrity hashes
-    if _SRI_HASH_RE.match(stripped):
+    # Subresource integrity hashes (including HTML-entity-encoded variants in <link>/<script>)
+    if _SRI_HASH_RE.match(stripped) or (
+        rule_id in (None, "HIGH_ENTROPY") and _SRI_CONTEXT_RE.search(line)
+    ):
         return True, "sri_hash"
 
     # Template / env variable placeholders
@@ -194,9 +204,19 @@ def is_false_positive(
 
     # Extra filtering for entropy-only candidates
     if rule_id in (None, "HIGH_ENTROPY"):
-        if _NON_SECRET_ENTROPY_RE.search(stripped):
+        if _NON_SECRET_ENTROPY_RE.search(stripped) or _MIME_TYPE_RE.match(stripped):
             return True, "non_secret_asset_or_url"
-        if _SNAKE_IDENT_RE.match(stripped.rstrip("=")):
+        if _ROUTE_PATH_RE.match(stripped):
+            return True, "non_secret_asset_or_url"
+        if _CSP_NONCE_RE.search(line) and re.search(
+            rf"""\bnonce\s*[:=]\s*["']?{re.escape(stripped)}""", line, re.I
+        ):
+            return True, "csp_nonce"
+        if re.search(rf"[?&](?:v|ver|version|hash|cb)=[_-]?{re.escape(stripped)}", line, re.I):
+            return True, "asset_cache_buster"
+        if _CLOUDFLARE_TELEMETRY_RE.search(line):
+            return True, "vendor_telemetry"
+        if _SNAKE_IDENT_RE.match(stripped.rstrip("=")) or _KEBAB_IDENT_RE.match(stripped):
             return True, "code_identifier"
         # Relative file paths whose extension sits right after the token (e.g. secrets/foo-bar.json)
         if "/" in stripped and re.search(rf"{re.escape(stripped)}\.[a-z0-9]{{2,5}}\b", line, re.I):

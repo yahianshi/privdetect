@@ -53,6 +53,7 @@ class ScanConfig:
     proxy: str | None = None
     dump_sourcemaps_dir: str | None = None
     collect_recon: bool = False
+    include_third_party: bool = False
 
 
 @dataclass(slots=True)

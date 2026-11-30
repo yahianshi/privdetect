@@ -93,6 +93,37 @@ from privdetect.models import ScanConfig
             '"secrets/calendar-bot-512217-7d6917888104-cal-api.json"',
             "non_secret_asset_or_url",
         ),
+        (
+            "auCogWYBSS45qvj-_t-GnJHpExqbnRtmvHRMe6QxZJE",
+            '<link rel="preload" href="/Images/HibpLogo.svg?'
+            'v=auCogWYBSS45qvj-_t-GnJHpExqbnRtmvHRMe6QxZJE">',
+            "asset_cache_buster",
+        ),
+        (
+            "MXg/RYJtpyex6rHizzzKnMvpfOn/NclFlkM8AIgKtYHT8CLQEJx6xyDFEpr",
+            'integrity="sha384-3244&#x2B;MXg/RYJtpyex6rHizzzKnMvpfOn/NclFlkM8AIgKtYHT8CLQEJx6xyDFEpr"',
+            "sri_hash",
+        ),
+        (
+            "p6qO0v/BEaE9X9T7th2GCU1NQUBCZzvh",
+            '<script src="/app.js" defer nonce="p6qO0v/BEaE9X9T7th2GCU1NQUBCZzvh"></script>',
+            "csp_nonce",
+        ),
+        (
+            "application/x-www-form-urlencoded",
+            '"Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"',
+            "non_secret_asset_or_url",
+        ),
+        (
+            "/Subscription/VerifyChangeEmail/",
+            "const result = await fetch(`/Subscription/VerifyChangeEmail/${token}`, {",
+            "non_secret_asset_or_url",
+        ),
+        (
+            "Hibp-Domain-Search-Receipt",
+            'const h = "Hibp-Domain-Search-Receipt";',
+            "code_identifier",
+        ),
     ],
 )
 def test_false_positive_suppression(value: str, line: str, expected_reason: str) -> None:

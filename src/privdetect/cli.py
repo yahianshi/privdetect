@@ -241,6 +241,13 @@ def scan_command(
             help="Collect API endpoints, WebSocket URLs, and cloud storage buckets (--url).",
         ),
     ] = False,
+    include_third_party: Annotated[
+        bool,
+        typer.Option(
+            "--include-third-party",
+            help="Also scan third-party widget/CDN scripts (Turnstile, GTM, etc.) on --url.",
+        ),
+    ] = False,
     allowlist: Annotated[
         list[str] | None,
         typer.Option(
@@ -339,6 +346,7 @@ def scan_command(
         proxy=proxy,
         dump_sourcemaps_dir=str(dump_sourcemaps) if dump_sourcemaps is not None else None,
         collect_recon=recon,
+        include_third_party=include_third_party,
     )
     engine = DetectionEngine(config=config, extra_rules=proj_cfg.custom_rules)
     console = Console()

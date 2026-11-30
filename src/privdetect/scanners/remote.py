@@ -54,6 +54,24 @@ _DEFAULT_HEADERS = {
     "Accept": "text/html,application/javascript,application/json;q=0.9,*/*;q=0.8",
 }
 
+_THIRD_PARTY_WIDGET_HOSTS: frozenset[str] = frozenset(
+    {
+        "challenges.cloudflare.com",
+        "static.cloudflareinsights.com",
+        "www.googletagmanager.com",
+        "www.google-analytics.com",
+        "www.gstatic.com",
+        "www.recaptcha.net",
+        "js.hcaptcha.com",
+        "hcaptcha.com",
+        "js.stripe.com",
+        "connect.facebook.net",
+        "cdn.jsdelivr.net",
+        "unpkg.com",
+        "cdnjs.cloudflare.com",
+    }
+)
+
 
 def normalize_url(url: str) -> str:
     """Ensure a target URL includes an HTTP(S) scheme."""
@@ -501,6 +519,17 @@ class RemoteScanner:
 
             bundle_urls, inline_scripts = extract_script_urls(html, normalized_url)
             target_netloc = urlparse(normalized_url).netloc
+            if not self.config.include_third_party:
+                filtered_bundles: list[str] = []
+                for b_url in bundle_urls:
+                    host = (urlparse(b_url).hostname or "").lower()
+                    if host in _THIRD_PARTY_WIDGET_HOSTS and host != (
+                        urlparse(normalized_url).hostname or ""
+                    ).lower():
+                        result.files_skipped += 1
+                        continue
+                    filtered_bundles.append(b_url)
+                bundle_urls = filtered_bundles
             seen_bundles: set[str] = set(bundle_urls)
 
             # Discover additional framework chunks from Vite/Webpack/Next.js manifests
@@ -515,6 +544,8 @@ class RemoteScanner:
             result.bundles_discovered = len(bundle_urls)
 
             for idx, inline_code in enumerate(inline_scripts, start=1):
+                if "__CF$cv$params" in inline_code or "/cdn-cgi/challenge-platform/" in inline_code:
+                    continue
                 if recon_sets is not None:
                     extract_recon_artifacts(inline_code, *recon_sets)
                 all_findings.extend(

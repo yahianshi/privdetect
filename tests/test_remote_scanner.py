@@ -302,3 +302,34 @@ def test_remote_scanner_manifest_dump_sourcemaps_and_recon(tmp_path: Path) -> No
     assert "/api/v2/admin/users" in result.recon.api_endpoints
     assert "wss://realtime.example.com/ws" in result.recon.websocket_urls
     assert "https://acme-backups.s3.amazonaws.com/dumps" in result.recon.cloud_buckets
+
+
+def test_remote_scanner_skips_third_party_widgets_by_default() -> None:
+    html = (
+        '<html><head>'
+        '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>'
+        '<script src="/assets/app.js"></script>'
+        "</head></html>"
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url == "https://site.example.com":
+            return httpx.Response(200, text=html)
+        if url == "https://site.example.com/assets/app.js":
+            return httpx.Response(200, text="console.log('ok');")
+        if "challenges.cloudflare.com" in url:
+            return httpx.Response(200, text='const s="https://challenges-staging.cloudflare.com";')
+        return httpx.Response(404)
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    res_default = RemoteScanner(client=client).scan("https://site.example.com")
+    assert res_default.bundles_discovered == 1
+    assert res_default.files_skipped == 1
+    assert res_default.findings == []
+
+    res_third = RemoteScanner(
+        config=ScanConfig(include_third_party=True), client=client
+    ).scan("https://site.example.com")
+    assert res_third.bundles_discovered == 2
+    assert len(res_third.findings) == 1

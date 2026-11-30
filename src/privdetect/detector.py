@@ -48,7 +48,7 @@ def _build_snippet(line: str, col_start: int, col_end: int) -> str:
     return f"{prefix}{clean[window_start:window_end].strip()}{suffix}"
 
 
-def _extract_context_window(line: str, col_start: int, col_end: int, radius: int = 80) -> str:
+def _extract_context_window(line: str, col_start: int, col_end: int, radius: int = 240) -> str:
     """Extract a bounded context window around a match (safe on huge minified lines)."""
     start = max(0, col_start - radius)
     end = min(len(line), col_end + radius)
