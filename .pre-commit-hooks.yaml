@@ -1,0 +1,7 @@
+- id: privdetect
+  name: privdetect secret scanner
+  description: Scan staged changes for leaked secrets, API keys, and credentials.
+  entry: privdetect --path . --staged --redact --fail-on-findings
+  language: python
+  pass_filenames: false
+  always_run: true
