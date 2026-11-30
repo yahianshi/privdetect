@@ -13,8 +13,11 @@ from privdetect.patterns import SecretRule
 
 if sys.version_info >= (3, 11):
     import tomllib
-else:  # pragma: no cover - Python 3.10 fallback
-    tomllib = None
+else:  # pragma: no cover - Python 3.10
+    try:
+        import tomli as tomllib
+    except ImportError:
+        tomllib = None
 
 
 @dataclass(slots=True)
